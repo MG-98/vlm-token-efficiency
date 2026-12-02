@@ -1,4 +1,4 @@
-# vlm-vqa: learning efficient vision-language models, step by step
+# vlm-token-efficiency: learning efficient vision-language models, step by step
 
 Small, finishable experiments on efficiency in vision-language(-action) models. Each phase asks one question, measures it carefully, and records what went wrong.
 
