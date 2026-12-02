@@ -1,0 +1,53 @@
+# Output of notebook cell 8 (full run, n=100 per subset), copied verbatim
+GPU memory allocated before the run: 13.3 GiB
+setting  visual_tokens      subset   n  accuracy  ci_low  ci_high  yes_share  latency_ms  peak_mem_mb
+   full            576      random 100    0.8300  0.7598   0.9000     0.4400       449.1        13734
+   full            576     popular 100    0.7900  0.7100   0.8700     0.4200       481.2        13734
+   full            576 adversarial 100    0.8500  0.7800   0.9200     0.4600       513.3        13734
+   full            576     overall 300    0.8233  0.7800   0.8667     0.4400       481.2        13734
+  pool2            144      random 100    0.8600  0.7900   0.9200     0.4500       180.1        13679
+  pool2            144     popular 100    0.8000  0.7200   0.8700     0.4100       183.6        13652
+  pool2            144 adversarial 100    0.8500  0.7800   0.9100     0.4400       191.9        13652
+  pool2            144     overall 300    0.8367  0.7933   0.8800     0.4333       185.2        13679
+  pool4             36      random 100    0.8000  0.7200   0.8800     0.4100       106.9        13642
+  pool4             36     popular 100    0.8200  0.7500   0.8900     0.3900       106.4        13636
+  pool4             36 adversarial 100    0.7400  0.6600   0.8300     0.4500       106.0        13636
+  pool4             36     overall 300    0.7867  0.7400   0.8333     0.4167       106.5        13642
+noimage              0      random 100    0.3900  0.3000   0.4800     0.7400        77.6        13590
+noimage              0     popular 100    0.3500  0.2600   0.4400     0.7600        77.6        13587
+noimage              0 adversarial 100    0.3000  0.2198   0.3900     0.7300        77.6        13587
+noimage              0     overall 300    0.3467  0.2933   0.4033     0.7433        77.6        13590
+
+no-image top-5 next tokens:
+  gold=yes | Is there a skis in the image?  -> [('▁Yes', -0.63), ('▁No', -0.77), ('▁There', -9.94), ('▁The', -10.44), ('▁It', -12.13)]
+  gold=no  | Is there a bed in the image?  -> [('▁Yes', -0.5), ('▁No', -0.94), ('▁There', -9.94), ('▁The', -10.35), ('▁In', -11.8)]
+  gold=no  | Is there a bench in the image?  -> [('▁Yes', -0.39), ('▁No', -1.13), ('▁There', -9.77), ('▁The', -10.14), ('▁It', -11.63)]
+  gold=no  | Is there a tv in the image?  -> [('▁Yes', -0.54), ('▁No', -0.87), ('▁There', -10.26), ('▁The', -10.64), ('▁It', -12.06)]
+
+
+# Output of notebook cell 10 (paired tests, error types, no-image breakdown), copied verbatim
+pool2    - full: +0.013  95% CI [-0.017, +0.043]  | only full right: 8, only pool2 right: 12
+pool4    - full: -0.037  95% CI [-0.080, +0.007]  | only full right: 27, only pool4 right: 16
+noimage  - full: -0.477  95% CI [-0.547, -0.407]  | only full right: 169, only noimage right: 26
+
+error types per setting (out of 300):
+err      false_No  false_Yes   ok
+setting                          
+full           39         14  247
+pool2          38         11  251
+pool4          48         16  236
+noimage        65        131  104
+
+no-image P(says Yes | gold): {False: 0.916, True: 0.586}
+no-image mean score (log P(Yes)-log P(No)) by gold: {False: 0.34, True: 0.1}
+
+no-image, objects asked >= 8 times:
+               n  says_yes  truth_yes
+obj                                  
+person        50       0.0       0.88
+car           33       1.0       0.15
+chair         25       1.0       0.20
+dining table  19       1.0       0.26
+bottle        12       1.0       0.58
+cup            9       1.0       0.22
+couch          8       1.0       0.62
