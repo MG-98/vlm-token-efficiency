@@ -19,8 +19,8 @@ Kaggle, 2× T4, full run. POPE: 300 questions, same as phase 1. Perplexity: wiki
 | RTN 3-bit | 82.7% (78.3–87.0) | +0.3 (−1.0, +1.7) | 5 | 9.14 | 3,557 |
 | RTN + top 1% FP16 | 84.3% (80.0–88.3) | +2.0 (0.0, +4.3) | 12 | **8.94** | 3,557* |
 | RTN + random 1% FP16 | 83.0% (78.7–87.0) | +0.7 (−1.0, +2.3) | 6 | 9.12 | 3,557* |
-| AWQ, image + text calibration | 83.3% (79.0–87.7) | +1.0 (−1.0, +3.0) | 9 | 9.06 | 3,557 |
-| AWQ, text-only calibration | 82.0% (77.7–86.3) | −0.3 (−2.3, +1.7) | 9 | 9.03 | 3,557 |
+| AWQ (linear objective), image + text calibration | 83.3% (79.0–87.7) | +1.0 (−1.0, +3.0) | 9 | 9.06 | 3,557 |
+| AWQ (linear objective), text-only calibration | 82.0% (77.7–86.3) | −0.3 (−2.3, +1.7) | 9 | 9.03 | 3,557 |
 
 \* The size column counts every quantized layer at 3 bits. Keeping 1% of the channels in FP16 adds a
 little on top.
@@ -83,11 +83,11 @@ closely layer by layer. Layer 1 `down_proj` gets α = 0.95 in both.
    group of 128 weights, which widens the quantization step for the other 127. In OPT-1.3B the
    protected channels mattered enough to outweigh that loss. Here they don't. From s = 5 on, the
    model increasingly answers "No" to everything (yes-share 0.03 at s = 7).
-4. **AWQ is weak in this implementation.** It closes 4–6% of the gap, less than simply keeping the
+4. **AWQ is weak with the linear objective.** It closes 4–6% of the gap, less than simply keeping the
    top 1% in FP16, and it picks small α (about 0.25, i.e. scales close to 1). The AWQ paper reports
    larger gains for 3-bit Llama-7B models. Likely reasons: the q/k/v search measures the error at
    the q/k/v outputs instead of the attention block's output (see below), and there is no clipping
-   search.
+   search. A rerun with the block objective is pending.
 5. **Image vs text calibration makes no difference.** Perplexity is 9.06 vs 9.03, POPE 83.3% vs
    82.0% (both within noise), and the chosen α values are nearly identical.
 
@@ -118,11 +118,17 @@ prompt "Describe this image in detail." No answers are used.
 
 - Llama layers instead of OPT: scales are folded into the RMSNorm weights (q/k/v, gate/up), into
   `v_proj` (for `o_proj`) and into `up_proj` (for `down_proj`).
-- The AWQ search measures the error at the outputs of the scaled linear layers. For q/k/v the lab
-  measures it at the attention block's output. I chose this to avoid calling Llama's attention
-  directly (it needs rotary embeddings and a mask, passed differently across transformers versions).
-  It is the most likely reason AWQ is weak here. Next step: rerun with the lab's block-level search.
-- Text calibration uses 128 Pile samples; the lab uses 256.
+- **AWQ search objective.** The first run (results above) judged every scale group at its own
+  linear outputs ("linear" objective). The notebook now defaults to the objective of the original
+  AWQ code for Llama ("block"): q/k/v are judged at the attention block's output on whole calibration
+  sequences, and gate/up at the MLP's output. To call a Llama attention block on its own, the
+  notebook records the arguments the model passes to it (rotary embeddings, mask, positions) and
+  checks that replaying them reproduces the model's output. `AWQ_OBJECTIVE = "linear"` gives the
+  first run's version.
+- The lab also judges q/k/v at the attention block, but it feeds the block the per-sample mean
+  |activation| vectors of `out_proj`'s input instead of real token activations, and judges fc1 alone.
+  The notebook uses real token activations, as the AWQ code does.
+- The first run used 128 Pile samples for text calibration. The notebook now uses the lab's 256.
 - Every experiment restores the original weights from a CPU copy instead of reloading the model.
 
 ## Running it
@@ -131,7 +137,8 @@ prompt "Describe this image in detail." No answers are used.
 2. Upload `awq_llava_pope.ipynb` and run the first cell (install). If it changes preinstalled
    packages, restart the kernel once.
 3. Pilot: set `QUICK = True` and run all cells (about 15 minutes).
-4. Full run: `QUICK = False`, run all (about 1.5–2 hours).
+4. Full run: `QUICK = False`, run all (about 1.5–2 hours). `RUN_ALL = False` reruns only E0, E1,
+   E6 and E7 (about 30–40 minutes).
 5. Download `/kaggle/working/awq/` (results.csv, predictions.csv, dominance.csv, awq_alpha.json and four plots).
    The outputs of the run above are in [`results/`](results/).
 
